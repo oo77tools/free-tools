@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>选品评分怎么算 · 这个品能不能卖免费评分计算器</title>
+<meta name="description" content="电商选品评分：按利润率、退货率、月销量、竞争度打分S/A/B/C分级，先淘汰明显不行的品再决定测哪个。">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#faf6ee;color:#2e2a24;padding:20px}
+.wrap{max-width:880px;margin:0 auto}
+nav{font-size:13px;margin-bottom:14px}nav a{color:#5f7f57;text-decoration:none;margin-right:14px}
+h1{font-size:24px;margin-bottom:4px}.sub{color:#8a7f6d;font-size:13px;margin-bottom:18px;line-height:1.7}
+.card{background:#fffdf8;border:1px solid #e8ddc9;border-radius:14px;padding:18px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+label{font-size:12px;color:#8a7f6d;display:block;margin-bottom:4px}
+input,select{width:100%;padding:9px 10px;border:1px solid #ddd2bd;border-radius:8px;font-size:15px;background:#fff}
+input:focus,select:focus{outline:2px solid #7d9b76;border-color:transparent}
+.result{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:16px}
+.stat{background:#f3eddd;border-radius:10px;padding:12px;text-align:center}
+.stat .v{font-size:20px;font-weight:700}.stat .k{font-size:12px;color:#8a7f6d;margin-top:2px}
+.good{color:#4a7c43}.bad{color:#b23a2e}.thin{color:#c07f13}
+.cta{text-align:center}.cta p{font-size:14px;line-height:1.8}
+.cta a{display:inline-block;background:#5f7f57;color:#fff;text-decoration:none;padding:10px 22px;border-radius:9px;margin-top:10px}
+.note{font-size:12px;color:#a3987f;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav><a href="index.html">oo的小工具铺</a><a href="profit.html">退货率利润</a><a href="pricing.html">定价计算器</a><a href="turnover.html">压货周转</a></nav>
+<h1>选品评分怎么算</h1>
+<p class="sub">填一个候选商品的进价、售价、退货率、月销量、竞争度，自动打分分级。先淘汰明显不行的，再决定测哪个。</p>
+<div class="card">
+<div class="grid">
+<div><label>进价（元，含运费）</label><input id="cost" type="number" step="0.01" value="35"></div>
+<div><label>售价（元）</label><input id="price" type="number" step="0.01" value="69"></div>
+<div><label>退货率（%）</label><input id="ret" type="number" step="0.5" value="5"></div>
+<div><label>月销量（件）</label><input id="sales" type="number" step="1" value="120"></div>
+<div><label>竞争度</label><select id="comp">
+<option value="1">1 很少人卖</option><option value="2">2 较少</option>
+<option value="3" selected>3 一般</option><option value="4">4 较多</option><option value="5">5 红海</option>
+</select></div>
+</div>
+<div class="result" id="result"></div>
+</div>
+<div class="card cta">
+<p>免费版只能评一个品。完整版选品评分表可多商品对比、按分排序、本地保存，在模板包三件套里（选品评分表+记账模板+定价速查表）¥14.9；全打包 ¥24.9。</p>
+<a href="https://afdian.com/a/oo77tools" target="_blank" rel="noopener">去爱发电买完整版</a>
+</div>
+<p class="note">评分满分100，不搞黑箱：利润率40分（毛利率60%拿满）、退货20分（退货率30%扣完）、销量25分（月销1000件拿满，对数计分）、竞争15分（越少人卖分越高）。80+是S级，65+是A级，50+是B级，以下C级先淘汰。数据只在你的浏览器里，不上传。</p>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+function scoreItem(cost,price,returnRate,monthlySales,competition){
+  if(!(price>0)||!(cost>=0))return{score:0,grade:'C',margin:0,gross:0,monthly:0};
+  var gross=price-cost,margin=gross/price;
+  var marginScore=Math.max(0,Math.min(40,margin/0.6*40));
+  var returnScore=Math.max(0,1-returnRate/0.3)*20;
+  var salesScore=Math.min(25,Math.log10(Math.max(0,monthlySales)+1)/3*25);
+  var compScore=(6-Math.min(5,Math.max(1,competition)))/5*15;
+  var score=Math.round((marginScore+returnScore+salesScore+compScore)*10)/10;
+  var grade=score>=80?'S':score>=65?'A':score>=50?'B':'C';
+  return{score,grade,margin,gross,monthly:gross*monthlySales*(1-returnRate)};
+}
+function render(){
+  const r=scoreItem(parseFloat($("cost").value)||0,parseFloat($("price").value)||0,
+    (parseFloat($("ret").value)||0)/100,parseFloat($("sales").value)||0,parseInt($("comp").value)||3);
+  const cls=r.grade==='S'||r.grade==='A'?'good':(r.grade==='B'?'thin':'bad');
+  const verdict={S:'优先测',A:'可以测',B:'谨慎测',C:'先淘汰'}[r.grade];
+  $("result").innerHTML=[
+    [r.score.toFixed(1),'评分（满分100）'],[r.grade+' 级','等级'],
+    ['¥'+r.gross.toFixed(2),'单件毛利'],[(r.margin*100).toFixed(1)+'%','毛利率'],
+    ['¥'+r.monthly.toFixed(0),'月期望毛利（含退货）'],[verdict,'判断']
+  ].map(([val,k])=>`<div class="stat"><div class="v ${cls}">${val}</div><div class="k">${k}</div></div>`).join("");
+}
+["cost","price","ret","sales","comp"].forEach(f=>$(f).addEventListener("input",render));render();
+</script>
+</body>
+</html>

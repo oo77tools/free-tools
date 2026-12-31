@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>成本定价怎么算 · 售价利润率免费定价计算器</title>
+<meta name="description" content="进价成本定多少售价？按平台抽成、目标利润率、退货率算建议售价，附10%到50%利润率阶梯表，自动凑.9尾数。">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#faf6ee;color:#2e2a24;padding:20px}
+.wrap{max-width:880px;margin:0 auto}
+nav{font-size:13px;margin-bottom:14px}nav a{color:#5f7f57;text-decoration:none;margin-right:14px}
+h1{font-size:24px;margin-bottom:4px}.sub{color:#8a7f6d;font-size:13px;margin-bottom:18px;line-height:1.7}
+.card{background:#fffdf8;border:1px solid #e8ddc9;border-radius:14px;padding:18px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+label{font-size:12px;color:#8a7f6d;display:block;margin-bottom:4px}
+input{width:100%;padding:9px 10px;border:1px solid #ddd2bd;border-radius:8px;font-size:15px;background:#fff}
+input:focus{outline:2px solid #7d9b76;border-color:transparent}
+.big{font-size:30px;font-weight:700;color:#4a7c43;margin-top:14px}
+.detail{font-size:13px;color:#6b6152;margin-top:6px;line-height:1.7}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:14px}
+th,td{padding:8px 6px;border-bottom:1px solid #eee3cd;text-align:right}
+th{color:#8a7f6d}td:first-child,th:first-child{text-align:left}
+tr.hl{background:#f3eddd;font-weight:700}
+.cta{text-align:center}.cta p{font-size:14px;line-height:1.8}
+.cta a{display:inline-block;background:#5f7f57;color:#fff;text-decoration:none;padding:10px 22px;border-radius:9px;margin-top:10px}
+.note{font-size:12px;color:#a3987f;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav><a href="index.html">oo的小工具铺</a><a href="profit.html">退货率利润</a><a href="turnover.html">压货周转</a><a href="selection.html">选品评分</a></nav>
+<h1>成本定价怎么算</h1>
+<p class="sub">填成本和想赚的利润率，直接出该卖多少钱。利润率按售价算，平台抽成先扣掉，别把抽成算进利润里。</p>
+<div class="card">
+<div class="grid">
+<div><label>单件成本（元，含进货运费）</label><input id="cost" type="number" step="0.01" value="58" oninput="calc()"></div>
+<div><label>平台抽成（%）</label><input id="fee" type="number" step="0.1" value="5" oninput="calc()"></div>
+<div><label>目标利润率（%，按售价）</label><input id="target" type="number" step="1" value="20" oninput="calc()"></div>
+<div><label>退货率（%，可不填）</label><input id="ret" type="number" step="0.5" value="0" oninput="calc()"></div>
+</div>
+<div class="big" id="suggest">—</div>
+<p class="detail" id="detail"></p>
+<table><thead><tr><th>目标利润率</th><th>精确售价</th><th>凑尾数价(.9)</th><th>凑完实际利润率</th><th>单件净赚</th></tr></thead><tbody id="ladder"></tbody></table>
+</div>
+<div class="card cta">
+<p>定价速查表完整版在模板包三件套里（选品评分表+记账模板+定价速查表）¥14.9；和利润账本、压货计算器全打包 ¥24.9。</p>
+<a href="https://afdian.com/a/oo77tools" target="_blank" rel="noopener">去爱发电买完整版</a>
+</div>
+<p class="note">公式：售价 = 成本 ÷ (1 − 退货率) ÷ (1 − 平台抽成 − 目标利润率)。凑尾数只往上凑到最近的 x.9，利润率不会被凑低。抽成+利润率接近100%说明这个成本撑不起这个利润率，换品或降目标。数据只在你的浏览器里，不上传。</p>
+</div>
+<script>
+function priceFor(cost,feeRate,profitRate,returnRate){
+  var denom=(1-returnRate)*(1-feeRate-profitRate);
+  if(!(cost>=0)||denom<=0)return null;
+  return cost/denom;
+}
+function ceilToNine(price){
+  if(price===null||!(price>0))return null;
+  var p=Math.ceil(price-0.9)+0.9;
+  if(p<price)p+=1;
+  return Math.round(p*10)/10;
+}
+function actualProfitRate(cost,feeRate,returnRate,price){
+  if(!(price>0))return null;
+  return 1-feeRate-(cost/(1-returnRate))/price;
+}
+function money(n){return n===null?'—':'¥'+n.toFixed(2);}
+function calc(){
+  var cost=+document.getElementById('cost').value||0;
+  var fee=(+document.getElementById('fee').value||0)/100;
+  var target=(+document.getElementById('target').value||0)/100;
+  var ret=Math.min((+document.getElementById('ret').value||0)/100,0.99);
+  var p=priceFor(cost,fee,target,ret),p9=ceilToNine(p);
+  document.getElementById('suggest').textContent=p===null?'算不出来':money(p9);
+  document.getElementById('detail').textContent=p===null
+    ?'抽成+利润率太高，这个成本撑不起来。'
+    :'精确售价 '+money(p)+'，凑到 '+money(p9)+' 后实际利润率 '+(actualProfitRate(cost,fee,ret,p9)*100).toFixed(1)+'%，单件净赚 '+money(p9*actualProfitRate(cost,fee,ret,p9))+'。';
+  var tb=document.getElementById('ladder');tb.innerHTML='';
+  [0.10,0.15,0.20,0.25,0.30,0.40,0.50].forEach(function(r){
+    var pr=priceFor(cost,fee,r,ret),pr9=ceilToNine(pr);
+    var act=pr9===null?null:actualProfitRate(cost,fee,ret,pr9);
+    var tr=document.createElement('tr');
+    if(Math.abs(r-target)<0.001)tr.className='hl';
+    tr.innerHTML='<td>'+(r*100)+'%</td><td>'+money(pr)+'</td><td>'+money(pr9)+'</td><td>'+(act===null?'—':(act*100).toFixed(1)+'%')+'</td><td>'+(act===null?'—':money(pr9*act))+'</td>';
+    tb.appendChild(tr);
+  });
+}
+calc();
+</script>
+</body>
+</html>

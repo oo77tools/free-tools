@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>退货率利润怎么算 · 倒卖单件利润保本价免费计算器</title>
+<meta name="description" content="闲鱼倒卖退货率利润计算器：进价售价运费平台抽成退货率全算，成交利润、含退货期望利润、保本售价一键出。">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#faf6ee;color:#2e2a24;padding:20px}
+.wrap{max-width:880px;margin:0 auto}
+nav{font-size:13px;margin-bottom:14px}nav a{color:#5f7f57;text-decoration:none;margin-right:14px}
+h1{font-size:24px;margin-bottom:4px}.sub{color:#8a7f6d;font-size:13px;margin-bottom:18px;line-height:1.7}
+.card{background:#fffdf8;border:1px solid #e8ddc9;border-radius:14px;padding:18px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+label{font-size:12px;color:#8a7f6d;display:block;margin-bottom:4px}
+input{width:100%;padding:9px 10px;border:1px solid #ddd2bd;border-radius:8px;font-size:15px;background:#fff}
+input:focus{outline:2px solid #7d9b76;border-color:transparent}
+.result{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:16px}
+.stat{background:#f3eddd;border-radius:10px;padding:12px;text-align:center}
+.stat .v{font-size:20px;font-weight:700}.stat .k{font-size:12px;color:#8a7f6d;margin-top:2px}
+.good{color:#4a7c43}.bad{color:#b23a2e}.thin{color:#c07f13}
+.cta{text-align:center}.cta p{font-size:14px;line-height:1.8}
+.cta a{display:inline-block;background:#5f7f57;color:#fff;text-decoration:none;padding:10px 22px;border-radius:9px;margin-top:10px}
+.note{font-size:12px;color:#a3987f;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav><a href="index.html">oo的小工具铺</a><a href="pricing.html">定价计算器</a><a href="turnover.html">压货周转</a><a href="selection.html">选品评分</a></nav>
+<h1>退货率利润怎么算</h1>
+<p class="sub">售价减进价不叫利润。运费、平台抽成、退货全算进去，才知道这单到底赚不赚。</p>
+<div class="card">
+<div class="grid">
+<div><label>进价（元）</label><input id="cost" type="number" step="0.01" value="100"></div>
+<div><label>进货运费/件（元）</label><input id="shipIn" type="number" step="0.01" value="5"></div>
+<div><label>售价（元）</label><input id="price" type="number" step="0.01" value="139"></div>
+<div><label>发货运费/件（元）</label><input id="shipOut" type="number" step="0.01" value="8"></div>
+<div><label>退货运费/件（元）</label><input id="shipBack" type="number" step="0.01" value="8"></div>
+<div><label>平台抽成（%）</label><input id="fee" type="number" step="0.1" value="5"></div>
+<div><label>退货率（%）</label><input id="ret" type="number" step="0.5" value="10"></div>
+<div><label>数量（件）</label><input id="qty" type="number" step="1" value="10"></div>
+</div>
+<div class="result" id="result"></div>
+</div>
+<div class="card cta">
+<p>免费版只能算单件。完整版《二道贩子利润账本》有多商品账本、压货资金汇总、本地保存、CSV导出，¥12.9一次买断；和压货计算器打包 ¥19.9。</p>
+<a href="https://afdian.com/a/oo77tools" target="_blank" rel="noopener">去爱发电买完整版</a>
+</div>
+<p class="note">算法：成交单件利润 = 售价 − 平台抽成 − 发货运费 − 进价 − 进货运费。期望利润把退货算进去：退货时亏发货+退货运费（货能再卖，抽成按退回算）。保本价 = 期望利润刚好为0的售价，低于它就是白忙。数据只在你的浏览器里，不上传。</p>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const fields=["cost","shipIn","price","shipOut","shipBack","fee","ret","qty"];
+const num=id=>parseFloat($(id).value)||0;
+const fmt=n=>(n<0?"-¥":"¥")+Math.abs(n).toFixed(2);
+function calc(v){
+  const unitCost=v.cost+v.shipIn;
+  const profitSold=v.price-v.price*v.fee/100-v.shipOut-unitCost;
+  const lossReturn=-(v.shipOut+v.shipBack);
+  const r=Math.min(Math.max(v.ret/100,0),0.99);
+  const expected=(1-r)*profitSold+r*lossReturn;
+  const breakEven=(v.shipOut+unitCost+(r/(1-r))*(v.shipOut+v.shipBack))/(1-v.fee/100);
+  const margin=v.price>0?expected/v.price*100:0;
+  const roi=unitCost>0?expected/unitCost*100:0;
+  return{profitSold,expected,breakEven,margin,roi,total:expected*v.qty};
+}
+function render(){
+  const v={};fields.forEach(f=>v[f]=num(f));
+  const c=calc(v);
+  const label=c.expected<=0?"亏":(c.margin<8?"薄利":"能赚");
+  const cls=c.expected<=0?"bad":(c.margin<8?"thin":"good");
+  $("result").innerHTML=[
+    [fmt(c.profitSold),"成交单件利润"],[fmt(c.expected),"期望单件利润（含退货）"],
+    [fmt(c.breakEven),"保本售价"],[c.margin.toFixed(1)+"%","期望利润率"],
+    [c.roi.toFixed(1)+"%","资金回报率"],[fmt(c.total),"这批总期望利润"],[label,"判断"]
+  ].map(([val,k])=>`<div class="stat"><div class="v ${cls}">${val}</div><div class="k">${k}</div></div>`).join("");
+}
+fields.forEach(f=>$(f).addEventListener("input",render));render();
+</script>
+</body>
+</html>

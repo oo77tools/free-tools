@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>压货周转天数怎么算 · 继续压还是降价清仓免费计算器</title>
+<meta name="description" content="库存压货资金占用、卖完天数、年周转次数、每多压一天成本、临界清仓价，判断继续压还是降价清仓。">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#faf6ee;color:#2e2a24;padding:20px}
+.wrap{max-width:880px;margin:0 auto}
+nav{font-size:13px;margin-bottom:14px}nav a{color:#5f7f57;text-decoration:none;margin-right:14px}
+h1{font-size:24px;margin-bottom:4px}.sub{color:#8a7f6d;font-size:13px;margin-bottom:18px;line-height:1.7}
+.card{background:#fffdf8;border:1px solid #e8ddc9;border-radius:14px;padding:18px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+label{font-size:12px;color:#8a7f6d;display:block;margin-bottom:4px}
+input{width:100%;padding:9px 10px;border:1px solid #ddd2bd;border-radius:8px;font-size:15px;background:#fff}
+input:focus{outline:2px solid #7d9b76;border-color:transparent}
+.result{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:16px}
+.stat{background:#f3eddd;border-radius:10px;padding:12px;text-align:center}
+.stat .v{font-size:19px;font-weight:700}.stat .k{font-size:12px;color:#8a7f6d;margin-top:2px}
+.good{color:#4a7c43}.bad{color:#b23a2e}.thin{color:#c07f13}
+.cta{text-align:center}.cta p{font-size:14px;line-height:1.8}
+.cta a{display:inline-block;background:#5f7f57;color:#fff;text-decoration:none;padding:10px 22px;border-radius:9px;margin-top:10px}
+.note{font-size:12px;color:#a3987f;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav><a href="index.html">oo的小工具铺</a><a href="profit.html">退货率利润</a><a href="pricing.html">定价计算器</a><a href="selection.html">选品评分</a></nav>
+<h1>压货周转天数怎么算</h1>
+<p class="sub">货压在手里不是没成本。算清资金占用和贬值，再决定继续压还是降价清仓。</p>
+<div class="card">
+<div class="grid">
+<div><label>进价（元/件）</label><input id="cost" type="number" step="0.01" value="100"></div>
+<div><label>进货运费（元/件）</label><input id="shipIn" type="number" step="0.01" value="5"></div>
+<div><label>库存数量（件）</label><input id="qty" type="number" step="1" value="20"></div>
+<div><label>现价（元）</label><input id="price" type="number" step="0.01" value="139"></div>
+<div><label>现价日销量（件/天）</label><input id="daily" type="number" step="0.1" value="0.5"></div>
+<div><label>已压天数（天）</label><input id="held" type="number" step="1" value="30"></div>
+<div><label>资金年化成本（%）</label><input id="rate" type="number" step="0.5" value="12"></div>
+<div><label>月贬值率（%）</label><input id="decay" type="number" step="0.5" value="0"></div>
+<div><label>清仓价（元）</label><input id="clearPrice" type="number" step="0.01" value="119"></div>
+<div><label>清仓日销量（件/天）</label><input id="clearDaily" type="number" step="0.1" value="2"></div>
+</div>
+<div class="result" id="result"></div>
+</div>
+<div class="card cta">
+<p>免费版只能算一款、不保存。完整版《压货周转计算器》支持多商品清单、本地保存、CSV导出，¥9.9一次买断；和利润账本打包 ¥19.9。</p>
+<a href="https://afdian.com/a/oo77tools" target="_blank" rel="noopener">去爱发电买完整版</a>
+</div>
+<p class="note">算法：压货资金 =（进价+进货运费）×库存。均匀卖出时平均只占一半资金，资金成本按平均占用算；月贬值率按周期中点折算售价，热门款、季节款填3%–10%，常青款填0。已压天数的成本是沉没成本，判断只比未来两条路能收回多少。数据只在你的浏览器里，不上传。</p>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const fields=["cost","shipIn","qty","price","daily","held","rate","decay","clearPrice","clearDaily"];
+const num=id=>parseFloat($(id).value)||0;
+const fmt=n=>!isFinite(n)?"卖不完":(n<0?"-¥":"¥")+Math.abs(n).toFixed(2);
+const fmtDays=n=>!isFinite(n)?"∞":Math.round(n)+" 天";
+function calc(v){
+  const capital=(v.cost+v.shipIn)*v.qty;
+  const rate=Math.max(v.rate,0)/100;
+  const decay=Math.min(Math.max(v.decay,0),90)/100;
+  const days=v.daily>0?v.qty/v.daily:Infinity;
+  const clearDays=v.clearDaily>0?v.qty/v.clearDaily:Infinity;
+  function netRecovery(price,sellDays){
+    if(!isFinite(sellDays))return -Infinity;
+    return v.qty*price*Math.pow(1-decay,sellDays/60)-capital*rate*(sellDays/2)/365;
+  }
+  const holdNet=netRecovery(v.price,days);
+  const clearNet=netRecovery(v.clearPrice,clearDays);
+  const turnoverDays=v.held+days;
+  const turnsPerYear=turnoverDays>0&&isFinite(turnoverDays)?365/turnoverDays:0;
+  let breakClearPrice=NaN;
+  if(isFinite(clearDays)&&v.qty>0){
+    breakClearPrice=(holdNet+capital*rate*(clearDays/2)/365)/(v.qty*Math.pow(1-decay,clearDays/60));
+  }
+  let breakDays=Infinity;
+  if(isFinite(clearNet)){
+    const f=t=>netRecovery(v.price,t)-clearNet;
+    if(f(0)<=0)breakDays=0;
+    else if(f(3650)<0){let lo=0,hi=3650;for(let i=0;i<60;i++){const mid=(lo+hi)/2;if(f(mid)>0)lo=mid;else hi=mid;}breakDays=(lo+hi)/2;}
+  }
+  return{capital,days,holdNet,clearNet,diff:holdNet-clearNet,
+    perDayCost:capital*rate/365,
+    futureCapitalCost:isFinite(days)?capital*rate*(days/2)/365:Infinity,
+    turnoverDays,turnsPerYear,breakClearPrice,breakDays};
+}
+function render(){
+  const v={};fields.forEach(f=>v[f]=num(f));
+  const c=calc(v);
+  const label=!isFinite(c.days)?"现价卖不动":(c.diff>0?"继续压":(c.diff<0?"降价清仓":"两可"));
+  const cls=!isFinite(c.days)||c.diff<0?"bad":(c.diff>0?"good":"thin");
+  $("result").innerHTML=[
+    [fmt(c.capital),"压货资金占用"],[fmtDays(c.days),"现价预计卖完"],
+    [fmtDays(c.turnoverDays),"总周转天数（已压+剩余）"],[c.turnsPerYear.toFixed(1)+" 次","年周转次数"],
+    [fmt(c.perDayCost)+"/天","每多压一天的成本"],[fmt(c.futureCapitalCost),"剩余期间资金成本"],
+    [fmt(c.holdNet),"继续压预计收回"],[fmt(c.clearNet),"现在清仓预计收回"],
+    [isNaN(c.breakClearPrice)?"—":fmt(c.breakClearPrice),"临界清仓价（高于它才值得清）"],
+    [fmtDays(c.breakDays),"临界等待（超了就清仓）"],[label,"判断"]
+  ].map(([val,k],i)=>`<div class="stat"><div class="v ${i>=6?cls:""}">${val}</div><div class="k">${k}</div></div>`).join("");
+}
+fields.forEach(f=>$(f).addEventListener("input",render));render();
+</script>
+</body>
+</html>
