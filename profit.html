@@ -44,6 +44,7 @@ input:focus{outline:2px solid #7d9b76;border-color:transparent}
 <div><label>退货运费/件（元）</label><input id="shipBack" type="number" step="0.01" value="8"></div>
 <div><label>平台抽成（%）</label><input id="fee" type="number" step="0.1" value="5"></div>
 <div><label>退货率（%）</label><input id="ret" type="number" step="0.5" value="10"></div>
+<div><label>退货损坏/不可再卖（%）</label><input id="damaged" type="number" step="1" value="0"></div>
 <div><label>数量（件）</label><input id="qty" type="number" step="1" value="10"></div>
 </div>
 <div class="result" id="result"></div>
@@ -52,20 +53,21 @@ input:focus{outline:2px solid #7d9b76;border-color:transparent}
 <p>免费版只能算单件。完整版《二道贩子利润账本》有多商品账本、压货资金汇总、本地保存、CSV导出，¥12.9一次买断；和压货计算器打包 ¥19.9。</p>
 <a href="https://afdian.com/a/oo77tools?utm_source=free-tools&utm_medium=calculator&utm_campaign=profit" target="_blank" rel="noopener">去爱发电买完整版</a>
 </div>
-<p class="note">算法：成交单件利润 = 售价 − 平台抽成 − 发货运费 − 进价 − 进货运费。期望利润把退货算进去：退货时亏发货+退货运费（货能再卖，抽成按退回算）。保本价 = 期望利润刚好为0的售价，低于它就是白忙。数据只在你的浏览器里，不上传。</p>
+<p class="note">算法：成交单件利润 = 售价 − 平台抽成 − 发货运费 − 进价 − 进货运费。期望利润把退货算进去：退货时亏发货+退货运费（抽成按退回算）；“退货损坏”填大于0时，那部分退货还亏进价+进货运费。保本价 = 期望利润刚好为0的售价，低于它就是白忙。数据只在你的浏览器里，不上传。</p>
 </div>
 <script>
 const $=id=>document.getElementById(id);
-const fields=["cost","shipIn","price","shipOut","shipBack","fee","ret","qty"];
+const fields=["cost","shipIn","price","shipOut","shipBack","fee","ret","damaged","qty"];
 const num=id=>parseFloat($(id).value)||0;
 const fmt=n=>(n<0?"-¥":"¥")+Math.abs(n).toFixed(2);
 function calc(v){
   const unitCost=v.cost+v.shipIn;
   const profitSold=v.price-v.price*v.fee/100-v.shipOut-unitCost;
-  const lossReturn=-(v.shipOut+v.shipBack);
+  const d=Math.min(Math.max(v.damaged/100,0),1);
+  const lossReturn=-(v.shipOut+v.shipBack+d*unitCost);
   const r=Math.min(Math.max(v.ret/100,0),0.99);
   const expected=(1-r)*profitSold+r*lossReturn;
-  const breakEven=(v.shipOut+unitCost+(r/(1-r))*(v.shipOut+v.shipBack))/(1-v.fee/100);
+  const breakEven=(v.shipOut+unitCost+(r/(1-r))*(v.shipOut+v.shipBack+d*unitCost))/(1-v.fee/100);
   const margin=v.price>0?expected/v.price*100:0;
   const roi=unitCost>0?expected/unitCost*100:0;
   return{profitSold,expected,breakEven,margin,roi,total:expected*v.qty};
