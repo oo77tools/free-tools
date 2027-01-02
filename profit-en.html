@@ -44,6 +44,7 @@ input:focus{outline:2px solid #7d9b76;border-color:transparent}
 <div><label>Return shipping / unit</label><input id="shipBack" type="number" step="0.01" value="8"></div>
 <div><label>Platform fee (%)</label><input id="fee" type="number" step="0.1" value="5"></div>
 <div><label>Return rate (%)</label><input id="ret" type="number" step="0.5" value="10"></div>
+<div><label>Returns damaged / unsellable (%)</label><input id="damaged" type="number" step="1" value="0"></div>
 <div><label>Quantity</label><input id="qty" type="number" step="1" value="10"></div>
 </div>
 <div class="result" id="result"></div>
@@ -52,20 +53,21 @@ input:focus{outline:2px solid #7d9b76;border-color:transparent}
 <p>The free version does one product at a time. The full offline version adds a multi-product ledger, local save and CSV export (¥12.9, one-time). Custom single-file calculators from ¥29 — message me with your scenario for a quote first.</p>
 <a href="https://afdian.com/a/oo77tools?utm_source=free-tools-en&utm_medium=calculator&utm_campaign=test-a" target="_blank" rel="noopener">Full version on Afdian</a>
 </div>
-<p class="note">How it works: profit per kept sale = price − platform fee − outbound shipping − unit cost − inbound shipping. Expected profit blends in returns: a return loses outbound + return shipping (the item can be resold, fee assumed refunded). Break-even price is where expected profit hits zero — price below it and you work for free. Everything runs in your browser; nothing is uploaded.</p>
+<p class="note">How it works: profit per kept sale = price − platform fee − outbound shipping − unit cost − inbound shipping. Expected profit blends in returns: a resellable return loses outbound + return shipping (fee assumed refunded); set "Returns damaged / unsellable" above 0 and that share of returns also loses the unit cost + inbound shipping. Break-even price is where expected profit hits zero — price below it and you work for free. Everything runs in your browser; nothing is uploaded.</p>
 </div>
 <script>
 const $=id=>document.getElementById(id);
-const fields=["cost","shipIn","price","shipOut","shipBack","fee","ret","qty"];
+const fields=["cost","shipIn","price","shipOut","shipBack","fee","ret","damaged","qty"];
 const num=id=>parseFloat($(id).value)||0;
 const fmt=n=>(n<0?"-":"")+Math.abs(n).toFixed(2);
 function calc(v){
   const unitCost=v.cost+v.shipIn;
   const profitSold=v.price-v.price*v.fee/100-v.shipOut-unitCost;
-  const lossReturn=-(v.shipOut+v.shipBack);
+  const d=Math.min(Math.max(v.damaged/100,0),1);
+  const lossReturn=-(v.shipOut+v.shipBack+d*unitCost);
   const r=Math.min(Math.max(v.ret/100,0),0.99);
   const expected=(1-r)*profitSold+r*lossReturn;
-  const breakEven=(v.shipOut+unitCost+(r/(1-r))*(v.shipOut+v.shipBack))/(1-v.fee/100);
+  const breakEven=(v.shipOut+unitCost+(r/(1-r))*(v.shipOut+v.shipBack+d*unitCost))/(1-v.fee/100);
   const margin=v.price>0?expected/v.price*100:0;
   const roi=unitCost>0?expected/unitCost*100:0;
   return{profitSold,expected,breakEven,margin,roi,total:expected*v.qty};
