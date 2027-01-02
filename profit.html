@@ -28,6 +28,7 @@ input:focus{outline:2px solid #7d9b76;border-color:transparent}
 .cta{text-align:center}.cta p{font-size:14px;line-height:1.8}
 .cta a{display:inline-block;background:#5f7f57;color:#fff;text-decoration:none;padding:10px 22px;border-radius:9px;margin-top:10px}
 .note{font-size:12px;color:#a3987f;line-height:1.7}
+.share{margin-top:14px;text-align:center}.share button{background:#fffdf8;border:1px solid #7d9b76;color:#4a7c43;padding:8px 18px;border-radius:9px;font-size:14px;cursor:pointer}.share span{display:block;font-size:12px;color:#8a7f6d;margin-top:6px}
 </style>
 <script type="application/ld+json">
 {
@@ -70,6 +71,7 @@ input:focus{outline:2px solid #7d9b76;border-color:transparent}
 <div><label>数量（件）</label><input id="qty" type="number" step="1" value="10"></div>
 </div>
 <div class="result" id="result"></div>
+<div class="share"><button id="shareBtn" type="button">复制这组算例的分享链接</button><span id="shareMsg"></span></div>
 </div>
 <div class="card cta">
 <p>免费版只能算单件。完整版《二道贩子利润账本》有多商品账本、压货资金汇总、本地保存、CSV导出，¥12.9一次买断；和压货计算器打包 ¥19.9。</p>
@@ -105,6 +107,14 @@ function render(){
     [c.roi.toFixed(1)+"%","资金回报率"],[fmt(c.total),"这批总期望利润"],[label,"判断"]
   ].map(([val,k])=>`<div class="stat"><div class="v ${cls}">${val}</div><div class="k">${k}</div></div>`).join("");
 }
+const params=new URLSearchParams(location.search);
+fields.forEach(f=>{const val=parseFloat(params.get(f));if(Number.isFinite(val))$(f).value=val;});
+$("shareBtn").addEventListener("click",async()=>{
+  const q=new URLSearchParams();fields.forEach(f=>q.set(f,$(f).value));
+  const url=location.origin+location.pathname+"?"+q.toString();
+  try{await navigator.clipboard.writeText(url);$("shareMsg").textContent="链接已复制——打开的人会看到这组数字。";}
+  catch(e){history.replaceState(null,"",url);$("shareMsg").textContent=url;}
+});
 fields.forEach(f=>$(f).addEventListener("input",render));render();
 </script>
 </body>
